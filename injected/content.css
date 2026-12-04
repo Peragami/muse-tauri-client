@@ -29,3 +29,13 @@
   border: none; background: transparent; cursor: pointer;
   font-size: 13px; padding: 2px; z-index: 9999;
 }
+
+.mf-header-add {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; margin-right: 2px;
+  border: none; border-radius: 6px; background: transparent;
+  color: inherit; cursor: pointer; opacity: .75; flex: none;
+}
+.mf-header-add:hover { background: rgba(128,128,128,.18); opacity: 1; }
+.mf-header-add svg { display: block; }
+.mf-toolbar.mf-has-header-btn .mf-add-btn { display: none; }

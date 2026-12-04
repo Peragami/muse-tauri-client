@@ -84,19 +84,60 @@
     return e;
   }
 
+  function createFolder() {
+    const name = prompt('フォルダ名を入力してください');
+    if (!name || !name.trim()) return;
+    state.folders.unshift({ id: uid(), name: name.trim() }); // newest folder on top
+    save(); applyLayout();
+  }
+
   function buildToolbar() {
     const bar = el('div', 'mf-toolbar');
     const title = el('span', 'mf-toolbar-title', '📁 フォルダ');
     title.classList.remove('mf-injected');
-    const addBtn = el('button', 'mf-btn', '＋ 新規');
-    addBtn.addEventListener('click', () => {
-      const name = prompt('フォルダ名を入力してください');
-      if (!name || !name.trim()) return;
-      state.folders.unshift({ id: uid(), name: name.trim() }); // newest folder on top
-      save(); applyLayout();
-    });
+    const addBtn = el('button', 'mf-btn mf-add-btn', '＋ 新規');
+    addBtn.addEventListener('click', createFolder);
     bar.append(title, addBtn);
     return bar;
+  }
+
+  // VS Code-style header action: a folder+ icon button placed immediately
+  // left of the section's own + (new chat) button in the header row.
+  const FOLDER_PLUS_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>';
+
+  function ensureHeaderButton() {
+    const sec = findSection();
+    if (!sec) return false;
+    if (sec.querySelector('.mf-header-add')) return true;
+    const span = [...sec.querySelectorAll('span')].find(
+      (s) => s.children.length === 0 && s.textContent.trim() === 'サイドチャット'
+    );
+    if (!span) return false;
+    const h3 = span.closest('h3');
+    const header = h3 ? h3.parentElement : null;
+    if (!header) return false;
+    const headingBtn = header.querySelector('button[aria-controls]');
+    let target = [...header.querySelectorAll('button')].find(
+      (b) => b !== headingBtn && !b.classList.contains('mf-header-add')
+    );
+    if (!target) {
+      // fallback: any button in the section that is outside the chat list
+      target = [...sec.querySelectorAll('button')].find(
+        (b) => b !== headingBtn && !b.classList.contains('mf-header-add') && !(container && container.contains(b))
+      );
+    }
+    if (!target || !target.parentElement) return false;
+    const btn = document.createElement('button');
+    btn.className = 'mf-header-add mf-injected';
+    btn.type = 'button';
+    btn.title = 'フォルダを作成';
+    btn.setAttribute('aria-label', 'フォルダを作成');
+    btn.innerHTML = FOLDER_PLUS_SVG;
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation(); createFolder();
+    });
+    target.parentElement.insertBefore(btn, target);
+    return true;
   }
 
   function folderHeader(folder) {
@@ -147,7 +188,7 @@
       ev.preventDefault(); ev.stopPropagation();
       if (!hoverRow) return;
       const row = hoverRow;
-      if (!state.folders.length) { alert('先に「＋ 新規」でフォルダを作ってください'); return; }
+      if (!state.folders.length) { alert('先にフォルダを作成してください'); return; }
       const list = state.folders.map((f, i) => `${i + 1}: ${f.name}`).join('\n');
       const ans = prompt(`「${titleOf(row)}」の移動先フォルダ番号（0: 未分類に戻す）\n${list}`, '0');
       if (ans == null) return;
@@ -196,7 +237,9 @@
         if (fid && byFolder.has(fid)) byFolder.get(fid).push(r); else loose.push(r);
       });
 
-      const order = [buildToolbar(), ...loose];
+      const toolbar = buildToolbar();
+      if (ensureHeaderButton()) toolbar.classList.add('mf-has-header-btn');
+      const order = [toolbar, ...loose];
       state.folders.forEach((f) => {
         order.push(folderHeader(f));
         if (!state.collapsed[f.id]) order.push(...byFolder.get(f.id));
