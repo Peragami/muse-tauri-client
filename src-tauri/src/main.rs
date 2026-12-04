@@ -15,7 +15,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 const CONTENT_JS: &str = include_str!("../../injected/content.js");
 const CONTENT_CSS: &str = include_str!("../../injected/content.css");
