@@ -1,0 +1,16 @@
+[package]
+name = "muse-tauri"
+version = "0.1.0"
+description = "Unofficial personal Tauri wrapper for muse.ai with side-chat folders"
+edition = "2021"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[profile.release]
+lto = true
+codegen-units = 1

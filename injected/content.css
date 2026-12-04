@@ -1,0 +1,31 @@
+.mf-toolbar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; margin: 4px 0;
+  border-bottom: 1px solid rgba(128,128,128,.35);
+  font-size: 12px;
+}
+.mf-toolbar-title { font-weight: 600; opacity: .85; }
+.mf-btn {
+  border: 1px solid rgba(128,128,128,.5); border-radius: 6px;
+  background: transparent; color: inherit; cursor: pointer;
+  font-size: 12px; padding: 2px 8px;
+}
+.mf-btn:hover { background: rgba(128,128,128,.15); }
+.mf-folder-header {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; margin-top: 6px; cursor: pointer;
+  font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  background: rgba(128,128,128,.12); border-radius: 6px;
+  user-select: none;
+}
+.mf-folder-header:hover { background: rgba(128,128,128,.22); }
+.mf-folder-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-mini-btn {
+  border: none; background: transparent; color: inherit; cursor: pointer;
+  font-size: 14px; line-height: 1; padding: 0 4px; opacity: .7;
+}
+.mf-assign-overlay {
+  position: fixed; transform: translateY(-50%);
+  border: none; background: transparent; cursor: pointer;
+  font-size: 13px; padding: 2px; z-index: 9999;
+}

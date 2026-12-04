@@ -1,0 +1,1 @@
+{"$schema":"../gen/schemas/desktop-schema.json","description":"Default capability for the main window (created in Rust). No Tauri APIs are exposed to the remote muse.ai page beyond core defaults.","identifier":"default","permissions":["core:default"],"windows":["main"]}
