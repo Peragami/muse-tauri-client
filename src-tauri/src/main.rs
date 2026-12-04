@@ -119,6 +119,37 @@ fn injection_script() -> String {
   };
   if (document.head) addCss();
   else document.addEventListener('DOMContentLoaded', addCss, { once: true });
+
+  // --- title bar theme sync: follow the page's light/dark theme ---
+  let mfTheme = null;
+  const syncTheme = () => {
+    try {
+      let dark = null;
+      const scheme = getComputedStyle(document.documentElement).colorScheme || '';
+      if (scheme.includes('dark') && !scheme.includes('light')) dark = true;
+      else if (scheme.includes('light') && !scheme.includes('dark')) dark = false;
+      if (dark === null && document.body) {
+        const bg = getComputedStyle(document.body).backgroundColor || '';
+        const mm = bg.match(/[\d.]+/g);
+        if (mm && mm.length >= 3) {
+          dark = (0.2126 * +mm[0] + 0.7152 * +mm[1] + 0.0722 * +mm[2]) < 128;
+        }
+      }
+      if (dark === null) dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      const theme = dark ? 'dark' : 'light';
+      if (theme !== mfTheme) {
+        const w = window.__TAURI__ && window.__TAURI__.window;
+        if (w) {
+          mfTheme = theme;
+          w.getCurrentWindow().setTheme(theme).catch(() => { mfTheme = null; });
+        }
+      }
+    } catch (e) { /* ignore */ }
+  };
+  setInterval(syncTheme, 1500);
+  new MutationObserver(syncTheme).observe(document.documentElement, {
+    attributes: true, attributeFilter: ['class', 'style', 'data-theme'],
+  });
 })();
 "#,
     );

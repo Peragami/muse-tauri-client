@@ -237,9 +237,9 @@
         if (fid && byFolder.has(fid)) byFolder.get(fid).push(r); else loose.push(r);
       });
 
-      const toolbar = buildToolbar();
-      if (ensureHeaderButton()) toolbar.classList.add('mf-has-header-btn');
-      const order = [toolbar, ...loose];
+      // The toolbar is only a fallback: once the VS Code-style header
+      // button is in place, the bar itself is not rendered at all.
+      const order = ensureHeaderButton() ? [...loose] : [buildToolbar(), ...loose];
       state.folders.forEach((f) => {
         order.push(folderHeader(f));
         if (!state.collapsed[f.id]) order.push(...byFolder.get(f.id));
