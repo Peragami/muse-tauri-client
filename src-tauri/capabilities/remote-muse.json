@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "description": "Lets the muse.ai page in the main window call this app's own folder save/load commands (folders_load / folders_save). Scoped to https://muse.ai only.",
+  "identifier": "remote-muse",
+  "remote": { "urls": ["https://muse.ai/*"] },
+  "permissions": ["core:default"],
+  "windows": ["main"]
+}

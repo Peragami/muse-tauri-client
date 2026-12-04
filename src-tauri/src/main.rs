@@ -33,18 +33,62 @@ fn injection_script() -> String {
   if (window.__museFoldersTauri) return;
   window.__museFoldersTauri = true;
 
-  // --- chrome.storage.local shim backed by localStorage ---
+  // --- chrome.storage.local shim: localStorage cache + save file ---
+  // The folder state is persisted by the app to `muse-folders.json` next
+  // to the executable (Rust commands folders_load / folders_save, exposed
+  // to this page only on muse.ai via the remote-muse capability).
+  // localStorage mirrors the same data as a cache and as a fallback when
+  // IPC or the file is unavailable (e.g. a read-only install folder).
   try {
     window.chrome = window.chrome || {};
     if (!window.chrome.storage || !window.chrome.storage.local) {
+      const STORE_KEY = 'museFolders.v1'; // same key the folder script uses
+      let invokeFn = null;
+      let readyResolve;
+      const ready = new Promise((r) => { readyResolve = r; });
+      let saveTimer = null;
+      const lsGet = () => { try { return localStorage.getItem(STORE_KEY); } catch (e) { return null; } };
+      const queueSave = () => {
+        if (!invokeFn) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          const raw = lsGet();
+          if (raw == null) return;
+          let pretty = raw;
+          try { pretty = JSON.stringify(JSON.parse(raw), null, 2); } catch (e) { /* keep raw */ }
+          invokeFn('folders_save', { data: pretty }).catch(() => {});
+        }, 300);
+      };
+      (async () => {
+        // The Tauri IPC bridge may appear slightly after this script runs.
+        const deadline = Date.now() + 2000;
+        while (Date.now() < deadline) {
+          const core = window.__TAURI__ && window.__TAURI__.core;
+          if (core && core.invoke) { invokeFn = core.invoke.bind(core); break; }
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        if (invokeFn) {
+          try {
+            const fileData = await invokeFn('folders_load');
+            if (fileData) {
+              try { JSON.parse(fileData); localStorage.setItem(STORE_KEY, fileData); } catch (e) { /* bad file: keep cache */ }
+            } else if (lsGet() != null) {
+              queueSave(); // first run on this version: migrate cache into the file
+            }
+          } catch (e) { /* file IO unavailable: localStorage only */ }
+        }
+        readyResolve();
+      })();
       const local = {
         get(key, cb) {
-          let out = {};
-          try {
-            const raw = localStorage.getItem(key);
-            if (raw != null) out = { [key]: JSON.parse(raw) };
-          } catch (e) { /* start empty */ }
-          if (cb) cb(out);
+          ready.then(() => {
+            let out = {};
+            try {
+              const raw = localStorage.getItem(key);
+              if (raw != null) out = { [key]: JSON.parse(raw) };
+            } catch (e) { /* start empty */ }
+            if (cb) cb(out);
+          });
         },
         set(obj, cb) {
           try {
@@ -52,6 +96,7 @@ fn injection_script() -> String {
               localStorage.setItem(k, JSON.stringify(obj[k]));
             }
           } catch (e) { /* storage full/blocked: ignore */ }
+          queueSave();
           if (cb) cb();
         },
       };
@@ -107,8 +152,37 @@ async fn check_for_update(app: tauri::AppHandle) {
     }
 }
 
+/// Path of the folder save file: `muse-folders.json` next to the exe.
+fn save_file_path() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    Some(exe.parent()?.join("muse-folders.json"))
+}
+
+/// Called from the injected shim (muse.ai page, main window only):
+/// returns the save file contents, or None when there is no file yet.
+#[tauri::command]
+fn folders_load() -> Option<String> {
+    let path = save_file_path()?;
+    std::fs::read_to_string(path)
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+}
+
+/// Called from the injected shim whenever the folder state changes:
+/// writes the save file (via a temp file + rename, so a crash mid-write
+/// cannot corrupt the previous save).
+#[tauri::command]
+fn folders_save(data: String) -> Result<(), String> {
+    let path = save_file_path().ok_or_else(|| "exe path unknown".to_string())?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, &data).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![folders_load, folders_save])
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
