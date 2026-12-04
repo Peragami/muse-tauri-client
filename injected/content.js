@@ -209,11 +209,42 @@
     }
   }
 
+
+  // ---------- Chrome promo hider (Tauri build only) ----------
+  // The "Muse for Chrome" promo card is meaningless inside the Tauri app
+  // (it is not Chrome), so hide the card whenever it appears. The shim in
+  // main.rs sets window.__museFoldersTauri before this script runs; in the
+  // Chrome extension this stays inactive.
+  function hideChromePromo() {
+    if (!window.__museFoldersTauri) return;
+    const NEEDLE = 'Google Chrome拡張機能を入手';
+    const all = document.querySelectorAll('div,section,aside');
+    for (const el of all) {
+      const t = el.textContent || '';
+      if (!t.includes(NEEDLE)) continue;
+      // smallest container that still holds the promo text
+      if ([...el.children].some((c) => (c.textContent || '').includes(NEEDLE))) continue;
+      let card = el;
+      for (let i = 0; i < 6 && card.parentElement; i++) {
+        const p = card.parentElement;
+        if (!(p.textContent || '').includes(NEEDLE)) break;
+        const r = p.getBoundingClientRect();
+        if (r.width > 640 || r.height > 640) break;
+        card = p;
+      }
+      if (card.style.display !== 'none') {
+        card.style.display = 'none';
+        console.log('[MuseFolders] hid Chrome promo card');
+      }
+    }
+  }
+
   function scheduleRefresh() {
     if (scheduled) return;
     scheduled = true;
     setTimeout(() => {
       scheduled = false;
+      hideChromePromo();
       const c = findContainer();
       if (c) { container = c; applyLayout(); }
     }, 400);
