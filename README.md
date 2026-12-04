@@ -45,3 +45,16 @@ npm run build   # 配布用ビルド
 
 - Muse 側の画面アップデートでフォルダ機能が動かなくなることがあります。そのときは拡張版と共通の `injected/` を直します
 - このアプリは非公式の個人用ラッパーです。公式の Windows アプリではありません
+
+## 起動時アップデート（v0.1.1〜）
+
+- 起動時に GitHub Releases（Peragami/muse-tauri-client）の `latest.json` を確認し、新しい署名済みリリースがあれば自動でダウンロード・適用して再起動します（Tauri updater、installMode=passive）
+- 確認に失敗した場合（オフライン／リリース未公開）はそのまま起動します
+- 署名の秘密鍵はむぜのVMの `~/workspace/muse-tauri-client/updater-keys/updater.key`（パスワードなし）に保管し、リポジトリには入れません。公開鍵は `src-tauri/tauri.conf.json` の `plugins.updater.pubkey` です。秘密鍵を失うとアップデート署名ができなくなります
+
+### 新バージョンの出し方
+
+1. `src-tauri/tauri.conf.json`・`src-tauri/Cargo.toml`・`package.json` の version を上げる
+2. Windows向けに署名付きでビルドする（環境変数 `TAURI_SIGNING_PRIVATE_KEY` に秘密鍵ファイルの中身、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` は空）
+3. 生成されたインストーラ系アーティファクト（.nsis.zip / .msi.zip と各 .sig）と `latest.json` を GitHub Release（タグ = vX.Y.Z）に添付する
+4. 次回起動時から各PCのアプリが自動で更新される

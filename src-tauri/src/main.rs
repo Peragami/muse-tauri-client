@@ -15,7 +15,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::{WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 const CONTENT_JS: &str = include_str!("../../injected/content.js");
 const CONTENT_CSS: &str = include_str!("../../injected/content.css");
@@ -84,8 +84,33 @@ fn injection_script() -> String {
     s
 }
 
+/// Startup update check (Tauri updater plugin).
+/// Looks at the GitHub Releases `latest.json` of Peragami/muse-tauri-client
+/// (endpoint + pubkey are in tauri.conf.json). If a newer signed release is
+/// published, it is downloaded, installed, and the app restarts itself.
+/// Any failure (offline, no release yet, bad signature) is ignored silently:
+/// the app simply starts as-is.
+async fn check_for_update(app: tauri::AppHandle) {
+    use tauri_plugin_updater::UpdaterExt;
+    let updater = match app.updater() {
+        Ok(u) => u,
+        Err(_) => return,
+    };
+    if let Ok(Some(update)) = updater.check().await {
+        if update
+            .download_and_install(|_chunk, _total| {}, || {})
+            .await
+            .is_ok()
+        {
+            app.restart();
+        }
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let url: tauri::Url = "https://muse.ai/"
                 .parse()
@@ -96,6 +121,10 @@ fn main() {
                 .min_inner_size(900.0, 600.0)
                 .initialization_script(&injection_script())
                 .build()?;
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                check_for_update(handle).await;
+            });
             Ok(())
         })
         .run(tauri::generate_context!())
