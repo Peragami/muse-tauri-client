@@ -116,6 +116,7 @@ fn main() {
                 .parse()
                 .expect("hard-coded muse.ai URL must parse");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+                .devtools(true)
                 .title("Muse")
                 .inner_size(1280.0, 860.0)
                 .min_inner_size(900.0, 600.0)

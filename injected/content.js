@@ -92,7 +92,7 @@
     addBtn.addEventListener('click', () => {
       const name = prompt('フォルダ名を入力してください');
       if (!name || !name.trim()) return;
-      state.folders.push({ id: uid(), name: name.trim() });
+      state.folders.unshift({ id: uid(), name: name.trim() }); // newest folder on top
       save(); applyLayout();
     });
     bar.append(title, addBtn);
