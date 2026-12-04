@@ -58,3 +58,8 @@ npm run build   # 配布用ビルド
 2. Windows向けに署名付きでビルドする（環境変数 `TAURI_SIGNING_PRIVATE_KEY` に秘密鍵ファイルの中身、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` は空）
 3. 生成されたインストーラ系アーティファクト（.nsis.zip / .msi.zip と各 .sig）と `latest.json` を GitHub Release（タグ = vX.Y.Z）に添付する
 4. 次回起動時から各PCのアプリが自動で更新される
+
+### 配布形式（TwinCord と同じ zip 形式）
+
+- リリースの本命アセットは `MuseTauri.zip`（中身: `muse-tauri.exe` + `README.txt`）。解凍して exe を起動するだけ
+- セットアップ exe（`MuseTauri_X.Y.Z_x64-setup.exe` と .sig）と `latest.json` は自動更新用に併せて置く
